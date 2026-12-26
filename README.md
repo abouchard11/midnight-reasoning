@@ -2,34 +2,25 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23502959.svg)](https://doi.org/10.5281/zenodo.23502959)
 
-Cross-run reasoning graph for the MidnightDev agent stack.
+A reflection and critic library for multi-run AI agents: what one run learns survives into the next, but only when confidence earns it.
 
-Two-layer architecture:
-- **Option 1 — Graphiti episodes**: confident, resolved reflection nodes that survive process death and can be recalled by later runs. The library emits `group_id: reasoning:<runId>`. The current production adapter temporarily remaps those episodes into `reasoning-index` and preserves the original group in metadata.
-- **Option 2 — Run sidecar** (`.scratch/reasoning-graph.<runId>.json`): in-flight reflection nodes during a single run. Nodes are logically append-only. The JSON document is rewritten on each append, promoted on `shipped`, and discarded on `escaped` or `stopped`.
+Each run keeps a local sidecar (`.scratch/reasoning-graph.<runId>.json`) of reflection nodes. Nodes are append-only. A critic pass can ask for one retry; at `shipped`, `promote()` moves the confident, resolved nodes into durable Graphiti memory. Promotion is a human/policy edge: the model may call `reflect()`, never `promote()`.
 
-Graphiti is an **injected port**. The TypeScript library contains no embedded direct Graphiti client. Production Graphiti access is injected through `createHttpGraphiti()` / `graphitiFromEnv()` and the operator-run adapter at `scripts/graphiti_sidecar.py`. `promote()` without a store throws and leaves the sidecar on disk. `createMemoryGraphiti()` is for tests and dry-runs only; production code must not silently fall back to it.
+Two layers:
+- **Durable — Graphiti episodes**: confident, resolved reflection nodes that survive process death and can be recalled by later runs. The library emits `group_id: reasoning:<runId>`. The current production adapter stores them in `reasoning-index` and preserves the original group in metadata.
+- **Run sidecar**: in-flight reflection nodes during a single run. The JSON document is rewritten on each append, promoted on `shipped`, and discarded on `escaped` or `stopped`.
 
-No new trust-tier violations. No new durable stores. GBrain and MEMORY.md are untouched.
+Graphiti is an **injected port** — the TypeScript library contains no embedded direct client. Production Graphiti access is injected through `createHttpGraphiti()` / `graphitiFromEnv()` and the operator-run adapter at `scripts/graphiti_sidecar.py`. `promote()` without a store throws and leaves the sidecar on disk. `createMemoryGraphiti()` is for tests and dry-runs only; production code must not silently fall back to it.
 
-## Stack
+The shared confidence floor is 0.6: below it the current step may proceed, but the node cannot be promoted or recalled later. Max three reflection attempts per step.
 
-```
-agentic-graph-orchestration     ← canonical work topology + linter
-        ↑ consumed by
-midnight-agent-skills           ← packaging pair (work + memory closer)
-        ↑ consumed by
-midnight-reasoning              ← THIS REPO: reflection / critic library
-        ↑ consumed by
-Kiel (runkiel.com)              ← operator UI + run state
-```
-
-Ownership is directed. This library consumes upstream contracts and is consumed by Hermes. It does not edit upstream skills from product work.
-
-## Install
+## Quickstart
 
 ```sh
 npm install
+npm test                                               # 23 tests
+node scripts/lint-sidecar.js examples/sample-sidecar.json
+python3 scripts/graphiti_sidecar.py --selftest
 ```
 
 ## Usage
@@ -70,13 +61,24 @@ if (run.status === 'escaped') await rg.discard();
 For tests and explicit dry-runs, inject `createMemoryGraphiti()` directly. Its
 episodes are process-local and are not durable Graphiti memory.
 
+## Stack
+
+```
+agentic-graph-orchestration     ← canonical work topology + linter
+        ↑ consumed by
+midnight-agent-skills           ← packaging pair (work + memory closer)
+        ↑ consumed by
+midnight-reasoning              ← THIS REPO: reflection / critic library
+        ↑ consumed by
+Kiel (runkiel.com)              ← operator UI + run state
+```
+
+Ownership is directed. This library consumes upstream contracts and is consumed by Hermes. It does not edit upstream skills from product work.
+
 ## Scripts
 
 ```sh
-npm test
-node scripts/lint-sidecar.js examples/sample-sidecar.json
 node examples/http-sidecar.mjs   # memory sidecar; GRAPHITI_URL=http://127.0.0.1:8787
-python3 scripts/graphiti_sidecar.py --selftest
 ```
 
 The production adapter must be started from the Graphiti MCP server project so
@@ -118,6 +120,8 @@ midnight-reasoning/
 - Max three reflection attempts per step. The caller currently owns `noProgressStreak` accounting and must surface to a human at two; the library does not compute that streak yet.
 
 ## Production status and limits
+
+No new trust-tier violations. No new durable stores. GBrain and MEMORY.md are untouched.
 
 One real node has completed the production path from local scratch through the
 critic and promotion gate into Graphiti, followed by a successful verification
