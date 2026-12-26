@@ -1,8 +1,10 @@
-# midnight-reasoning
+<h1 align="center">midnight-reasoning</h1>
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23502959.svg)](https://doi.org/10.5281/zenodo.23502959)
+<p align="center">
+  <a href="https://doi.org/10.5281/zenodo.23502959"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.23502959.svg" alt="DOI"></a>
+</p>
 
-A reflection and critic library for multi-run AI agents: what one run learns survives into the next, but only when confidence earns it.
+<p align="center"><b>A reflection and critic library for multi-run AI agents: what one run learns survives into the next, but only when confidence earns it.</b></p>
 
 Each run keeps a local sidecar (`.scratch/reasoning-graph.<runId>.json`) of reflection nodes. Nodes are append-only. A critic pass can ask for one retry; at `shipped`, `promote()` moves the confident, resolved nodes into durable Graphiti memory. Promotion is a human/policy edge: the model may call `reflect()`, never `promote()`.
 
@@ -148,3 +150,7 @@ Apache License 2.0. See [LICENSE](LICENSE). Copyright 2026 Alex Bouchard.
 - [agentic-graph-orchestration](https://github.com/abouchard11/agentic-graph-orchestration) — work topology + linter
 - [midnight-agent-skills](https://github.com/abouchard11/midnight-agent-skills) — drop-in skill pair
 - Kiel — operator UI that consumes this library, live at runkiel.com (source private)
+
+---
+
+Built by [Alex Bouchard](https://github.com/abouchard11) at [MidnightDev](https://midnightdev.dev) · [Work with me](https://midnightdev.dev/services)
