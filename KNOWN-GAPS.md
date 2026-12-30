@@ -33,6 +33,3 @@ recall at similarity 1.0.
    prove that two non-progressing attempts surface to a human.
 7. No run has yet **consumed** recalled prior context in a live task; the 1.0 recall was a
    verification query. First consuming run is the remaining integration proof.
-
-IP note: the sealed-edge claim covers the gate mechanism (proven). Any claim reciting
-multi-agent promotion currently lacks written-description support — single-writer only.
